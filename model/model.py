@@ -5,6 +5,9 @@ from networkx.algorithms.traversal import bfs_tree
 from database.dao import DAO
 from model.stazione import Stazione
 
+#Import necessario per metodo iterativo
+from collections import deque
+
 
 class Model:
     def __init__(self):
@@ -79,7 +82,13 @@ class Model:
         #Inizio provando funzione networkx,uso bfs,visto che dopo per metodo ricorsivo
         #verrà usata DFS
         a = self.get_reachable_bfs_tree(start)
-        return a
+        b = self.get_reachable_iterative(start)
+        if a==b:
+            return a
+        else:
+            print("Almeno uno dei due metodi non funziona,fai attenzione")
+            return None
+
 
 
     def get_reachable_bfs_tree(self,start):
@@ -87,4 +96,23 @@ class Model:
         lista=list(albero.nodes())
         lista.remove(start)
         return sorted(lista)
+
+    def get_reachable_iterative(self,start):
+        visitati=deque([start])
+        da_visitare=deque([start])
+        while da_visitare: #Finchè da visitare esiste ovvero non è vuota esegui il mio
+                           # codice, se vuota fermati
+            nodo = da_visitare.popleft() #Cancella primo elemento di una lista e lo salva
+                                         # nella variabile
+            vicini=self.G.neighbors(nodo) #lista dei vicini
+            for vicino in vicini:
+                if vicino not in visitati:
+                    #print(vicino)
+                    da_visitare.append(vicino)
+                    visitati.append(vicino)
+
+        visitati.remove(start)
+        return sorted(visitati)
+
+
 

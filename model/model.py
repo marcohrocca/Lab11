@@ -1,10 +1,17 @@
 import networkx as nx
+from networkx.algorithms.components import number_connected_components
+from networkx.algorithms.traversal import bfs_tree
+
 from database.dao import DAO
+from model.stazione import Stazione
 
 
 class Model:
     def __init__(self):
+        self._dao = DAO()
         self.G = nx.Graph()
+        self._id_map = {}
+
 
     def build_graph(self, year: int):
         """
@@ -13,14 +20,29 @@ class Model:
         Quindi il grafo avrà solo i nodi che appartengono almeno ad una tratta, non tutti quelli disponibili.
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
-        # TODO
 
+        #Creo dizionario che ha come chiave id della stazione e come valore l'oggetto stazione
+        stazioni=self._dao.get_stazioni()
+        for stazione in stazioni:
+            id_stazione=stazione.id
+            self._id_map[id_stazione]=stazione
+
+        #Resetto grafico
+        self.G.clear()
+
+        tratte_totali=self._dao.get_tratte()
+        for tratta in tratte_totali:
+            anno=tratta.anno
+            if anno<=year: #La tratta è valida
+                #allora aggiungo arco non pesato,tra le due stazioni
+                #In cui oggetto viene ricavato grazie a dizionario self._id_map
+                self.G.add_edge(self._id_map[tratta.id_stazione1],self._id_map[tratta.id_stazione2])
     def get_nodes(self):
         """
         Restituisce la lista delle stazioni presenti nel grafo.
         :return: lista delle stazioni presenti nel grafo.
         """
-        # TODO
+        return sorted(list(self.G.nodes()))
 
     def get_num_neighbors(self, node):
         """
@@ -28,14 +50,14 @@ class Model:
         :param node: una stazione (cioè un nodo del grafo)
         :return: numero di vicini diretti del nodo indicato
         """
-        # TODO
+        return self.G.degree(node)
 
     def get_num_connected_components(self):
         """
         Restituisce il numero di componenti connesse del grafo.
         :return: numero di componenti connesse
         """
-        # TODO
+        return number_connected_components(self.G)
 
     def get_reachable(self, start):
         """
@@ -54,4 +76,15 @@ class Model:
         return a
         """
 
-        # TODO
+        #Inizio provando funzione networkx,uso bfs,visto che dopo per metodo ricorsivo
+        #verrà usata DFS
+        a = self.get_reachable_bfs_tree(start)
+        return a
+
+
+    def get_reachable_bfs_tree(self,start):
+        albero=bfs_tree(self.G,start)
+        lista=list(albero.nodes())
+        lista.remove(start)
+        return sorted(lista)
+
